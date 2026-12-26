@@ -1,7 +1,8 @@
-# FastAPI application
+
+# FastAPI Application
 # Multi-Agent Business Process Execution Platform
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -12,55 +13,76 @@ from agents.audit_agent import get_audit_logs
 app = FastAPI(
     title="Multi-Agent Business Process Execution Platform",
     description="API for executing automated refund workflows",
-    version="1.0.0"
+    version="2.0.0"
 )
 
 
-# Allow frontend applications to communicate with the backend
+# CORS Configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        "https://multi-agent-platform-h4zg.vercel.app"
+        "https://multi-agent-platform-h4zg.vercel.app",
+        "https://multi-agent-platform-iota.vercel.app",
     ],
+    allow_origin_regex=r"https://.*\.app\.github\.dev",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
-# Request model
+# Request Model
 class RefundRequest(BaseModel):
     order_id: str
 
 
-# Home route
+# Home Route
 @app.get("/")
 def home():
     return {
-        "message": "Multi-Agent Platform API is running"
+        "message": "Multi-Agent Platform API is running",
+        "version": "2.0.0"
     }
 
 
-# Health check route
+# Health Check
 @app.get("/health")
 def health():
     return {
-        "status": "healthy"
+        "status": "healthy",
+        "database": "not_configured",
+        "service": "Multi-Agent Platform"
     }
 
 
-# Refund workflow route
+# Execute Refund Workflow
 @app.post("/refund")
 def create_refund(request: RefundRequest):
-    result = execute_refund_workflow(request.order_id)
-    return result
+
+    try:
+        result = execute_refund_workflow(request.order_id)
+        return result
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
 
 
-# Audit logs route
+# Fetch Audit Logs
 @app.get("/audit-logs")
 def fetch_audit_logs():
-    return {
-        "audit_logs": get_audit_logs()
-    }
+
+    try:
+        return {
+            "audit_logs": get_audit_logs()
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
